@@ -12,8 +12,9 @@ import sys
 from pathlib import Path
 
 MAX_CHARS = 200
+MAX_WORDS = 40
 
-ENTRY = "You win this round, tiny villain, but I have thumbs and a nine minute snooze, so really I win."
+ENTRY = "You win this round, tiny villain, but I have thumbs and a nine minute snooze, and thumbs are undefeated."
 
 
 def target_dirs() -> list[Path]:
@@ -36,19 +37,36 @@ def write_entry(text: str) -> Path:
     raise SystemExit("could not write entry.txt (" + "; ".join(errors) + ")")
 
 
-def check(text: str) -> list[str]:
-    problems: list[str] = []
+def check_length(text: str) -> list[str]:
     if len(text) > MAX_CHARS:
-        problems.append(f"{len(text)} characters, over the {MAX_CHARS} limit")
+        return [f"{len(text)} characters, over the {MAX_CHARS} limit"]
+    return []
+
+
+def check_sentence(text: str) -> list[str]:
+    problems: list[str] = []
     if not text.endswith(".") or ". " in text:
         problems.append("expected exactly one sentence ending in a full stop")
+    if len(text.split()) > MAX_WORDS:
+        problems.append(f"{len(text.split())} words, over the {MAX_WORDS} a sleepy audience can follow")
+    return problems
+
+
+def check_clean(text: str) -> list[str]:
+    problems: list[str] = []
     if "-" in text:
         problems.append("contains a dash used as punctuation")
     if not text.isascii():
         problems.append("contains non ASCII characters such as emoji")
+    if "  " in text or text != text.strip():
+        problems.append("contains stray whitespace")
     if "http" in text.lower() or "www." in text.lower():
         problems.append("contains a link")
     return problems
+
+
+def check(text: str) -> list[str]:
+    return check_length(text) + check_sentence(text) + check_clean(text)
 
 
 def main() -> int:
@@ -63,6 +81,7 @@ def main() -> int:
     print(text)
     print()
     print(f"characters: {len(text)} / {MAX_CHARS}")
+    print(f"words: {len(text.split())} / {MAX_WORDS}")
     print(f"bytes: {len(text.encode('utf-8'))}")
     print(f"written: {out_file}")
     return 0
